@@ -2,26 +2,20 @@
 #![no_main]
 
 use embassy_executor::Spawner;
+use embassy_time::Timer;
 use {defmt_rtt as _, panic_probe as _};
 
-use crate::hardware::Hardware;
-
-mod drivers;
-mod hardware;
-mod log;
-mod serial;
-
-// firmware metadata
-#[unsafe(link_section = ".bi_entries")]
-#[used]
-pub static PICOTOOL_ENTRIES: [embassy_rp::binary_info::EntryAddr; 4] = [
-    embassy_rp::binary_info::rp_program_name!(c"Roland uC"),
-    embassy_rp::binary_info::rp_program_description!(c"Roland uC firmware written in Rust"),
-    embassy_rp::binary_info::rp_cargo_version!(),
-    embassy_rp::binary_info::rp_program_build_attribute!(),
-];
+mod pwm;
+mod usb;
 
 #[embassy_executor::main]
 async fn main(spawner: Spawner) {
-    Hardware::init(embassy_rp::init(Default::default()), spawner).await;
+    let p = embassy_rp::init(Default::default());
+
+    usb::logger_init(p.USB, &spawner);
+
+    loop {
+        log::info!("Hello World!");
+        Timer::after_secs(1).await;
+    }
 }
